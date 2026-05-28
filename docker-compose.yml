@@ -1,0 +1,42 @@
+version: '3.8'
+
+services:
+  gateway:
+    build: ./gateway
+    container_name: zenith-gateway
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./gateway:/app
+    environment:
+      - PORT=8000
+      - HOST=0.0.0.0
+      - DEBUG=true
+      - CACHE_THRESHOLD=0.85
+      - ROUTE_PROFILE=cost-effective
+    restart: always
+
+  dashboard:
+    build: ./dashboard
+    container_name: zenith-dashboard
+    ports:
+      - "5173:5173"
+    volumes:
+      - ./dashboard:/app
+      - /app/node_modules
+    environment:
+      - VITE_API_URL=http://localhost:8000
+    depends_on:
+      - gateway
+    restart: always
+
+  prometheus:
+    image: prom/prometheus:latest
+    container_name: zenith-prometheus
+    volumes:
+      - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml
+    ports:
+      - "9090:9090"
+    depends_on:
+      - gateway
+    restart: always
